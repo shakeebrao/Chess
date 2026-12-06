@@ -9,13 +9,11 @@ A fully functional 2D Chess game built with Java Swing.
   - En passant captures
   - Pawn promotion (auto-promotes to Queen)
   - Check, checkmate, and stalemate detection
-  
 - **Visual Highlights**:
   - Selected piece highlighting (yellow)
   - Valid move squares (green)
   - Capture squares (red)
   - King in check highlighting (red)
-  
 - **User-Friendly Interface**:
   - Click to select a piece
   - Click again to move or deselect
@@ -26,13 +24,15 @@ A fully functional 2D Chess game built with Java Swing.
 ## How to Run
 
 ### Compile and Run
+
 ```bash
 cd src
-javac Piece.java GameBoard.java ChessGameSwing.java
+javac *.java
 java ChessGameSwing
 ```
 
 ### Or using VS Code
+
 Just press `F5` or use the "Run" button on `ChessGameSwing.java`
 
 ## Project Structure
@@ -40,33 +40,26 @@ Just press `F5` or use the "Run" button on `ChessGameSwing.java`
 ```
 src/
 ├── ChessGameSwing.java  # Main GUI application (Swing-based)
-├── GameBoard.java       # Game logic and move validation
-├── Piece.java           # Piece class with types and symbols
-├── ChessGame.java       # JavaFX version (requires JavaFX SDK)
-│
-│ # Legacy files (original structure):
-├── Board.java           # Abstract board class
-├── Index.java           # Square representation
-├── Move.java            # Move record class
-├── King.java            # King piece logic
-├── Queen.java           # Queen piece logic
-├── Rook.java            # Rook piece logic
-├── Bishop.java          # Bishop piece logic
-├── Knight.java          # Knight piece logic
-├── Pawn.java            # Pawn piece logic
-└── App.java             # Original main class
+├── GameBoard.java       # Game state, turns, check/checkmate, special rules
+├── Piece.java           # Abstract base class for all chess pieces
+├── King.java            # King movement & castling rules
+├── Queen.java           # Queen movement rules
+├── Rook.java            # Rook movement rules
+├── Bishop.java          # Bishop movement rules
+├── Knight.java          # Knight movement rules
+└── Pawn.java            # Pawn movement, captures & en passant rules
 ```
 
 ## Chess Notation
 
-| Symbol | Piece |
-|--------|-------|
-| ♔ / ♚ | King |
-| ♕ / ♛ | Queen |
-| ♖ / ♜ | Rook |
-| ♗ / ♝ | Bishop |
-| ♘ / ♞ | Knight |
-| ♙ / ♟ | Pawn |
+| Symbol | Piece  |
+| ------ | ------ |
+| ♔ / ♚  | King   |
+| ♕ / ♛  | Queen  |
+| ♖ / ♜  | Rook   |
+| ♗ / ♝  | Bishop |
+| ♘ / ♞  | Knight |
+| ♙ / ♟  | Pawn   |
 
 ## Controls
 
