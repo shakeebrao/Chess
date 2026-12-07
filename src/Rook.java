@@ -1,68 +1,24 @@
-public class Rook extends Board{
-    private static final char SYMBOL='R';
-    int row=0,column;
-    Rook(String color,int column){
-        addPiece(column,color,this.row);
+/**
+ * Represents a Rook chess piece.
+ */
+public class Rook extends Piece {
+
+    public Rook(String color, int row, int col) {
+        super(Type.ROOK, color, row, col);
     }
+
     @Override
-    void addPiece(int pos, String color, int row) {
-        board[row][pos]=new Index(pos,color,SYMBOL);
-        this.column=pos;
-        this.row=row;
-        recordMove(color,new Move(Move.Type.ADD,pos,row,SYMBOL));
+    public boolean isValidMove(GameBoard board, int toRow, int toCol) {
+        if ((row != toRow && col != toCol) || (row == toRow && col == toCol)) {
+            return false;
+        }
+        return board.isPathClear(row, col, toRow, toCol);
     }
+
     @Override
-    void movePiece(int pos, String color, int row) {
-        if(pos < 0 || pos >= 8 || row < 0 || row >= 8){
-            throw new IllegalArgumentException("Position out of bounds for rook move");
-        }
-        if(board[row][pos] != null && board[row][pos].colour.equals(color)){
-            throw new IllegalArgumentException("Cannot capture your own piece");
-        }
-        if(column == pos && this.row == row){
-            return;
-        }
-        
-        boolean moved = false;
-        int oldRow = this.row;
-        int oldCol = this.column;
-        
-        // Horizontal move (same row)
-        if(this.row == row && this.column != pos){
-            int step = (pos > this.column) ? 1 : -1;
-            for(int c = this.column + step; c != pos; c += step){
-                if(board[row][c] != null){
-                    throw new IllegalArgumentException("Path is blocked");
-                }
-            }
-            this.column = pos;
-            moved = true;
-        }
-        // Vertical move (same column)
-        else if(this.column == pos && this.row != row){
-            int step = (row > this.row) ? 1 : -1;
-            for(int r = this.row + step; r != row; r += step){
-                if(board[r][pos] != null){
-                    throw new IllegalArgumentException("Path is blocked");
-                }
-            }
-            this.row = row;
-            moved = true;
-        }
-        
-        if(moved){
-            board[oldRow][oldCol] = null;
-            board[this.row][this.column] = new Index(this.column, color, SYMBOL);
-            recordMove(color, new Move(Move.Type.MOVE, this.column, this.row, SYMBOL));
-        } else {
-            throw new IllegalArgumentException("Rook must move in a straight line");
-        }
-    }
-    @Override
-    void removePiece(int pos, String color, int row) {
-        if(board[row][pos]!=null){
-            board[row][pos]=null;
-            recordMove(color,new Move(Move.Type.REMOVE,pos,row,SYMBOL));
-        }
+    public Piece copy() {
+        Rook copy = new Rook(color, row, col);
+        copy.setHasMoved(hasMoved);
+        return copy;
     }
 }

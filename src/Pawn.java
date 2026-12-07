@@ -1,61 +1,58 @@
-public class Pawn extends Board {
-    private int row = 1;
-    private int column = 0;
-    private static final char SYMBOL = 'P';
+/**
+ * Represents a Pawn chess piece.
+ */
+public class Pawn extends Piece {
 
-    Pawn(String color, int column) {
-        addPiece(column, color, row);
+    public Pawn(String color, int row, int col) {
+        super(Type.PAWN, color, row, col);
     }
 
     @Override
-    void addPiece(int pos, String color, int row) {
-        board[row][pos] = new Index(pos, color, SYMBOL);
-        this.column = pos;
-        this.row = row;
-        recordMove(color, new Move(Move.Type.ADD, pos, row, SYMBOL));
+    public boolean isValidMove(GameBoard board, int toRow, int toCol) {
+        int direction = color.equals("white") ? 1 : -1;
+        int startRow = color.equals("white") ? 1 : 6;
+
+        int rowDiff = toRow - row;
+        int colDiff = Math.abs(toCol - col);
+
+        Piece target = board.getPiece(toRow, toCol);
+
+        // Single step forward
+        if (colDiff == 0 && rowDiff == direction && target == null) {
+            return true;
+        }
+
+        // Double step from starting position
+        if (colDiff == 0 && row == startRow && rowDiff == 2 * direction) {
+            int middleRow = row + direction;
+            if (board.getPiece(middleRow, col) == null && target == null) {
+                return true;
+            }
+        }
+
+        // Diagonal capture (normal or en passant)
+        if (colDiff == 1 && rowDiff == direction) {
+            if (target != null && !target.getColor().equals(color)) {
+                return true;
+            }
+            if (board.isEnPassantTarget(toRow, toCol)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     @Override
-    void movePiece(int pos, String color, int row) {
-        if(board[row][pos] != null && board[row][pos].colour.equals(color)){
-            throw new IllegalArgumentException("Cannot capture your own piece");
-        }
-        
-        boolean moved = false;
-        int oldRow = this.row;
-        int oldCol = this.column;
-        
-        // Double step from start
-        if(this.row == 1 && row == 3 && pos == column && board[2][pos] == null && board[3][pos] == null){
-            this.row = 3;
-            moved = true;
-        }
-        // Single step forward (no piece blocking)
-        else if(row == this.row + 1 && pos == column && board[row][pos] == null){
-            this.row++;
-            moved = true;
-        }
-        // Diagonal capture (opponent piece must exist)
-        else if(row == this.row + 1 && Math.abs(pos - column) == 1 && board[row][pos] != null){
-            this.row = row;
-            this.column = pos;
-            moved = true;
-        }
-        
-        if(moved){
-            board[oldRow][oldCol] = null;
-            board[this.row][this.column] = new Index(this.column, color, SYMBOL);
-            recordMove(color, new Move(Move.Type.MOVE, this.column, this.row, SYMBOL));
-        } else {
-            throw new IllegalArgumentException("Invalid pawn move");
-        }
+    public boolean canAttack(GameBoard board, int toRow, int toCol) {
+        int direction = color.equals("white") ? 1 : -1;
+        return (toRow - row) == direction && Math.abs(toCol - col) == 1;
     }
 
     @Override
-    void removePiece(int pos, String color, int row) {
-        if (board[row][pos] != null) {
-            board[row][pos] = null;
-            recordMove(color, new Move(Move.Type.REMOVE, pos, row, SYMBOL));
-        }
+    public Piece copy() {
+        Pawn copy = new Pawn(color, row, col);
+        copy.setHasMoved(hasMoved);
+        return copy;
     }
 }
