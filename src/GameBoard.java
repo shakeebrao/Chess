@@ -16,6 +16,10 @@ public class GameBoard {
     private int enPassantTargetRow = -1;
     private int enPassantTargetCol = -1;
 
+    // FEN move counters
+    private int halfMoveClock = 0;   // Plies since last pawn move or capture
+    private int fullMoveNumber = 1;  // Starts at 1, increments after Black's move
+
     public GameBoard() {
         initializeBoard();
     }
@@ -62,20 +66,66 @@ public class GameBoard {
         return currentTurn;
     }
 
+    public int getHalfMoveClock() {
+        return halfMoveClock;
+    }
+
+    public int getFullMoveNumber() {
+        return fullMoveNumber;
+    }
+
     public boolean isEnPassantTarget(int row, int col) {
         return row == enPassantTargetRow && col == enPassantTargetCol;
     }
 
     /**
+     * Returns true if moving from (fromRow, fromCol) to (toRow, toCol)
+     * is a legal pawn promotion move for the current player.
+     */
+    public boolean isPromotionMove(int fromRow, int fromCol, int toRow, int toCol) {
+        Piece piece = getPiece(fromRow, fromCol);
+        if (!(piece instanceof Pawn)) return false;
+        if (!piece.getColor().equals(currentTurn)) return false;
+        if (!isValidMove(fromRow, fromCol, toRow, toCol)) return false;
+        return (piece.getColor().equals("white") && toRow == 7) ||
+               (piece.getColor().equals("black") && toRow == 0);
+    }
+
+    /**
      * Attempts to move a piece from one square to another.
+     * Defaults pawn promotion to Queen ('q').
      * Returns true if the move was successful.
      */
     public boolean movePiece(int fromRow, int fromCol, int toRow, int toCol) {
+        return movePiece(fromRow, fromCol, toRow, toCol, 'q');
+    }
+
+    /**
+     * Attempts to move a piece from one square to another, accepting a UCI
+     * promotion character ('q', 'r', 'b', 'n') when a pawn reaches the last rank.
+     * Returns true if the move was successful.
+     */
+    public boolean movePiece(int fromRow, int fromCol, int toRow, int toCol, char promotionPiece) {
         Piece piece = getPiece(fromRow, fromCol);
         if (piece == null) return false;
         if (!piece.getColor().equals(currentTurn)) return false;
 
         if (!isValidMove(fromRow, fromCol, toRow, toCol)) return false;
+
+        // Validate UCI promotion piece before modifying board state
+        boolean isPromotion = (piece instanceof Pawn) &&
+                ((piece.getColor().equals("white") && toRow == 7) ||
+                 (piece.getColor().equals("black") && toRow == 0));
+        char normalizedPromo = '\0';
+        if (isPromotion) {
+            normalizedPromo = (promotionPiece == '\0' || promotionPiece == ' ')
+                    ? 'q'
+                    : Character.toLowerCase(promotionPiece);
+            if (normalizedPromo != 'q' && normalizedPromo != 'r' &&
+                normalizedPromo != 'b' && normalizedPromo != 'n') {
+                return false;
+            }
+        }
 
         // Handle special moves
         Piece captured = board[toRow][toCol];
@@ -117,23 +167,45 @@ public class GameBoard {
             enPassantTargetCol = fromCol;
         }
 
-        // Pawn promotion (auto-promote to queen)
-        if (piece instanceof Pawn) {
-            if ((piece.getColor().equals("white") && toRow == 7) ||
-                (piece.getColor().equals("black") && toRow == 0)) {
-                Queen promoted = new Queen(piece.getColor(), toRow, toCol);
-                promoted.setHasMoved(true);
-                board[toRow][toCol] = promoted;
-            }
+        // Pawn promotion using UCI promotion character ('q', 'r', 'b', 'n')
+        if (isPromotion) {
+            Piece promoted = createPromotedPiece(normalizedPromo, piece.getColor(), toRow, toCol);
+            promoted.setHasMoved(true);
+            board[toRow][toCol] = promoted;
+        }
+
+        // Update FEN counters: reset halfMoveClock on pawn move or capture
+        if (piece instanceof Pawn || captured != null) {
+            halfMoveClock = 0;
+        } else {
+            halfMoveClock++;
+        }
+        if (piece.getColor().equals("black")) {
+            fullMoveNumber++;
         }
 
         // Record move
-        moveHistory.add(new MoveRecord(piece, fromRow, fromCol, toRow, toCol, captured, isEnPassant, isCastling));
+        moveHistory.add(new MoveRecord(piece, fromRow, fromCol, toRow, toCol,
+                captured, isEnPassant, isCastling, normalizedPromo));
 
         // Switch turn
         currentTurn = currentTurn.equals("white") ? "black" : "white";
 
         return true;
+    }
+
+    private Piece createPromotedPiece(char promo, String color, int row, int col) {
+        switch (promo) {
+            case 'r':
+                return new Rook(color, row, col);
+            case 'b':
+                return new Bishop(color, row, col);
+            case 'n':
+                return new Knight(color, row, col);
+            case 'q':
+            default:
+                return new Queen(color, row, col);
+        }
     }
 
     /**
@@ -366,9 +438,10 @@ public class GameBoard {
         Piece captured;
         boolean isEnPassant;
         boolean isCastling;
+        char promotedTo;
 
         MoveRecord(Piece piece, int fromRow, int fromCol, int toRow, int toCol,
-                   Piece captured, boolean isEnPassant, boolean isCastling) {
+                   Piece captured, boolean isEnPassant, boolean isCastling, char promotedTo) {
             this.piece = piece;
             this.fromRow = fromRow;
             this.fromCol = fromCol;
@@ -377,6 +450,7 @@ public class GameBoard {
             this.captured = captured;
             this.isEnPassant = isEnPassant;
             this.isCastling = isCastling;
+            this.promotedTo = promotedTo;
         }
     }
 }
