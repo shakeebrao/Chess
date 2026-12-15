@@ -287,9 +287,17 @@ public class ChessGameSwing extends JFrame {
                 clearSelection();
                 statusLabel.setText("<html><center>Piece deselected</center></html>");
             } else {
-                // Attempt move
-                boolean success = gameBoard.movePiece(selectedRow, selectedCol, row, col);
-                if (success) {
+                // Attempt move (ask user for promotion piece if pawn reaches last rank)
+                char promotionChar = 'q';
+                if (gameBoard.isPromotionMove(selectedRow, selectedCol, row, col)) {
+                    promotionChar = showPromotionDialog(gameBoard.getCurrentTurn());
+                    if (promotionChar == '\0') {
+                        statusLabel.setText("<html><center>Promotion cancelled<br>Choose a move</center></html>");
+                        return;
+                    }
+                }
+                boolean success1 = gameBoard.movePiece(selectedRow, selectedCol, row, col, promotionChar);
+                if (success1) {
                     clearSelection();
                     updateBoard();
 
@@ -382,6 +390,87 @@ public class ChessGameSwing extends JFrame {
         turnLabel.setForeground(new Color(144, 238, 144));
         statusLabel.setText("<html><center>Click a piece<br>to select it</center></html>");
         updateBoard();
+    }
+
+    private char showPromotionDialog(String color) {
+        final char[] selectedPiece = { '\0' };
+
+        JDialog dialog = new JDialog(this, "Pawn Promotion", true);
+        dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+        dialog.setResizable(false);
+
+        JPanel container = new JPanel(new BorderLayout(0, 15));
+        container.setBackground(new Color(44, 44, 44));
+        container.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+
+        JLabel prompt = new JLabel(
+                "Choose promotion piece for " + capitalize(color),
+                SwingConstants.CENTER);
+        prompt.setFont(new Font("Arial", Font.BOLD, 16));
+        prompt.setForeground(Color.WHITE);
+        container.add(prompt, BorderLayout.NORTH);
+
+        JPanel optionsPanel = new JPanel(new GridLayout(1, 4, 12, 0));
+        optionsPanel.setBackground(new Color(44, 44, 44));
+
+        Piece.Type[] types = { Piece.Type.QUEEN, Piece.Type.ROOK, Piece.Type.BISHOP, Piece.Type.KNIGHT };
+        String[] names = { "Queen", "Rook", "Bishop", "Knight" };
+        char[] uciChars = { 'q', 'r', 'b', 'n' };
+
+        Color pieceForeground = color.equals("white") ? new Color(255, 255, 255) : new Color(30, 30, 30);
+
+        for (int i = 0; i < types.length; i++) {
+            final char uciChar = uciChars[i];
+            JPanel card = new JPanel(new BorderLayout(0, 4));
+            card.setBackground(DARK_SQUARE);
+            card.setPreferredSize(new Dimension(95, 110));
+            card.setBorder(BorderFactory.createLineBorder(new Color(90, 90, 90), 2));
+            card.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+
+            JLabel symbolLabel = new JLabel(types[i].getSymbol(color), SwingConstants.CENTER);
+            symbolLabel.setFont(new Font("Segoe UI Symbol", Font.PLAIN, 52));
+            symbolLabel.setForeground(pieceForeground);
+
+            JLabel nameLabel = new JLabel(names[i] + " (" + uciChar + ")", SwingConstants.CENTER);
+            nameLabel.setFont(new Font("Arial", Font.BOLD, 12));
+            nameLabel.setForeground(Color.WHITE);
+            nameLabel.setOpaque(true);
+            nameLabel.setBackground(new Color(60, 60, 60));
+            nameLabel.setBorder(BorderFactory.createEmptyBorder(4, 2, 4, 2));
+
+            card.add(symbolLabel, BorderLayout.CENTER);
+            card.add(nameLabel, BorderLayout.SOUTH);
+
+            card.addMouseListener(new MouseAdapter() {
+                @Override
+                public void mouseClicked(MouseEvent e) {
+                    selectedPiece[0] = uciChar;
+                    dialog.dispose();
+                }
+
+                @Override
+                public void mouseEntered(MouseEvent e) {
+                    card.setBackground(LIGHT_SQUARE);
+                    card.setBorder(BorderFactory.createLineBorder(Color.YELLOW, 2));
+                }
+
+                @Override
+                public void mouseExited(MouseEvent e) {
+                    card.setBackground(DARK_SQUARE);
+                    card.setBorder(BorderFactory.createLineBorder(new Color(90, 90, 90), 2));
+                }
+            });
+
+            optionsPanel.add(card);
+        }
+
+        container.add(optionsPanel, BorderLayout.CENTER);
+        dialog.setContentPane(container);
+        dialog.pack();
+        dialog.setLocationRelativeTo(this);
+        dialog.setVisible(true);
+
+        return selectedPiece[0];
     }
 
     private void showGameOverDialog(String message) {

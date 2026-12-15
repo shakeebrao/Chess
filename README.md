@@ -7,7 +7,7 @@ A fully functional 2D Chess game built with Java Swing.
 - **Complete Chess Rules**: All standard chess moves including:
   - Castling (kingside and queenside)
   - En passant captures
-  - Pawn promotion (auto-promotes to Queen)
+  - Pawn promotion (interactive Queen, Rook, Bishop, or Knight chooser for White & Black)
   - Check, checkmate, and stalemate detection
 - **Visual Highlights**:
   - Selected piece highlighting (yellow)
